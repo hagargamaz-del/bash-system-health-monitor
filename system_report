@@ -1,0 +1,248 @@
+#!/bin/bash 
+echo "========================================"
+echo "       SYSTEM INFORMATION REPORT"
+echo "========================================"
+
+echo "Generating system report..."
+
+# Collect user information
+
+username=$(whoami)
+user_id=$(id -u)
+group_id=$(id -g)
+user_groups=$(groups)
+current_working_dir=$(pwd)
+# Display user information
+
+echo "------------ USER INFORMATION ----------"
+
+echo "Current User   : $username"
+echo "User ID        : $user_id"
+echo "Group ID       : $group_id"
+echo "Home Directory : $HOME"
+echo "Login Shell    : $SHELL"
+echo "User Groups    : $user_groups"
+
+echo ""
+echo "Currently Logged-in Users:"
+who
+echo "Working Directory : $current_working_dir"
+echo "========================================"
+
+
+# Collect date and time information
+
+current_date=$(date "+%Y-%m-%d")
+current_time=$(date "+%H:%M:%S")
+current_day=$(date "+%A")
+current_month=$(date "+%B")
+timezone=$(date "+%Z")
+week_number=$(date "+%V")
+
+# Display date and time information
+
+echo ""
+echo "---------- DATE AND TIME INFORMATION ----------"
+
+echo "Current Date  : $current_date"
+echo "Current Time  : $current_time"
+echo "Current Day   : $current_day"
+echo "Current Month : $current_month"
+echo "Timezone      : $timezone"
+echo "Week Number   : $week_number"
+
+echo ""
+echo "--------------- CALENDAR ---------------"
+
+cal
+
+# Collect session and reboot information
+
+system_uptime=$(uptime -p)
+boot_time=$(uptime -s)
+active_sessions=$(who | wc -l)
+
+# Display session and reboot information
+
+echo ""
+echo "-------- SESSION AND REBOOT INFORMATION --------"
+
+echo "System Uptime   : $system_uptime"
+echo "Last Boot Time  : $boot_time"
+echo "Active Sessions : $active_sessions"
+
+echo ""
+echo "Last User Login:"
+last -n 1 "$username"
+
+echo ""
+echo "Recent Login History:"
+last -n 5
+
+echo ""
+echo "Last Reboot:"
+last reboot -n 1
+
+echo ""
+echo "System Load:"
+uptime
+
+echo "========================================"
+
+
+# Collect system information
+
+host_name=$(hostname)
+os_name=$(grep '^PRETTY_NAME=' /etc/os-release | cut -d '"' -f 2)
+kernel_name=$(uname -s)
+kernel_version=$(uname -r)
+architecture=$(uname -m)
+virtualization=$(systemd-detect-virt)
+
+# Display system information
+
+echo ""
+echo "---------- SYSTEM INFORMATION ----------"
+
+echo "Hostname        : $host_name"
+echo "Operating System: $os_name"
+echo "Kernel Name     : $kernel_name"
+echo "Kernel Version  : $kernel_version"
+echo "Architecture    : $architecture"
+echo "Virtualization  : $virtualization"
+
+echo ""
+echo "Detailed System Information:"
+
+hostnamectl
+
+echo "========================================"
+
+
+# Collect resource information
+
+cpu_count=$(nproc)
+
+cpu_model=$(lscpu | awk -F ': *' '/^Model name:/ {print $2}')
+
+total_ram=$(free -m | awk '/^Mem:/ {print $2}')
+
+used_ram=$(free -m | awk '/^Mem:/ {print $3}')
+
+available_ram=$(free -m | awk '/^Mem:/ {print $7}')
+
+ram_usage=$((used_ram * 100 / total_ram))
+
+disk_usage=$(df -h / | awk 'NR==2 {print $5}')
+
+process_count=$(ps -e --no-headers | wc -l)
+
+# Display resource information
+
+echo ""
+echo "---------- RESOURCE INFORMATION ----------"
+
+echo "CPU Model        : $cpu_model"
+echo "Available CPUs   : $cpu_count"
+echo "Total RAM        : $total_ram MiB"
+echo "Used RAM         : $used_ram MiB"
+echo "Available RAM    : $available_ram MiB"
+echo "RAM Usage        : $ram_usage%"
+echo "Root Disk Usage  : $disk_usage"
+echo "Total Processes: $process_count"
+
+echo ""
+echo "Detailed Memory Information:"
+free -h
+
+echo ""
+echo "Detailed Disk Information:"
+df -h /
+
+echo ""
+echo "Top 5 CPU Processes:"
+ps aux --sort=-%cpu | head -n 6
+
+echo ""
+echo "Top 5 Memory Processes:"
+ps aux --sort=-%mem | head -n 6
+
+echo "========================================"
+
+
+
+# Function to evaluate resource utilization
+
+
+# ========================================
+# SYSTEM HEALTH MONITORING
+# ========================================
+
+# Terminal colors
+
+if [ -t 1 ]; then
+    GREEN='\033[0;32m'
+    YELLOW='\033[0;33m'
+    RED='\033[0;31m'
+    RESET='\033[0m'
+else
+    GREEN=''
+    YELLOW=''
+    RED=''
+    RESET=''
+fi
+
+# Health evaluation function
+
+check_usage() {
+
+    local metric="$1"
+    local usage="$2"
+    local warning="$3"
+    local critical="$4"
+
+    if [ "$usage" -ge "$critical" ]; then
+
+        echo -e "${RED}[CRITICAL] $metric usage: $usage%${RESET}"
+
+    elif [ "$usage" -ge "$warning" ]; then
+
+        echo -e "${YELLOW}[WARNING]  $metric usage: $usage%${RESET}"
+
+    else
+
+        echo -e "${GREEN}[HEALTHY]  $metric usage: $usage%${RESET}"
+
+    fi
+}
+
+# Prepare resource metrics
+
+disk_percentage=${disk_usage%\%}
+
+total_swap=$(free -m | awk '/^Swap:/ {print $2}')
+used_swap=$(free -m | awk '/^Swap:/ {print $3}')
+
+if [ "$total_swap" -gt 0 ]; then
+    swap_usage=$((used_swap * 100 / total_swap))
+else
+    swap_usage=0
+fi
+
+# Execute health checks
+
+echo ""
+echo "---------- SYSTEM HEALTH CHECK ----------"
+
+check_usage "RAM" "$ram_usage" 80 90
+check_usage "Disk" "$disk_percentage" 80 90
+
+if [ "$total_swap" -gt 0 ]; then
+    check_usage "Swap" "$swap_usage" 50 80
+else
+    echo "[INFO] Swap is not configured"
+fi
+
+echo "========================================"
+
+

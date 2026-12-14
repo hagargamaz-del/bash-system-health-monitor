@@ -1,0 +1,15 @@
+# Generated reports and logs
+/reports/
+/logs/
+*.log
+/report.txt
+/errors.txt
+/test.txt
+
+# Local configuration and editor backups
+.env
+.env.*
+!.env.example
+*.swp
+*.swo
+*~
